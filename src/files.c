@@ -1,5 +1,7 @@
 // files.c - abrir_archivo
 
+#define _GNU_SOURCE // realpath, O_CLOEXEC
+
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -16,7 +18,7 @@
 static int
 codigo_del_error(void)
 {
-	if (errno == ENOENT || errno == ENOTDIR)
+	if (errno == ENOENT || errno == ENOTDIR || errno == ENAMETOOLONG)
 		return 404; // no existe
 	if (errno == EACCES)
 		return 403; // existe, pero no hay permiso
@@ -49,17 +51,20 @@ abrir_archivo(const char *ruta, int *archivo, long *bytes_archivo)
 	    ruta_real[largo_carpeta] != '/')
 		return 403;
 
-	*archivo = open(ruta_real, O_RDONLY);
+	// O_NONBLOCK: si fuera una tuberia (FIFO), open se quedaria esperando
+	*archivo = open(ruta_real, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
 	if (*archivo < 0)
 		return codigo_del_error();
 
 	// fstat: tamano del archivo y si es un archivo normal (no carpeta)
 	if (fstat(*archivo, &info) < 0) {
 		close(*archivo);
+		*archivo = -1;
 		return 500;
 	}
 	if (!S_ISREG(info.st_mode)) {
 		close(*archivo);
+		*archivo = -1;
 		return 403;
 	}
 	*bytes_archivo = info.st_size;

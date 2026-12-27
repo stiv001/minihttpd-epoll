@@ -1,5 +1,7 @@
 // server.c - passiveTCP
 
+#define _GNU_SOURCE // SOCK_NONBLOCK
+
 #include <netdb.h>
 #include <sys/socket.h>
 
@@ -34,7 +36,8 @@ passiveTCP(const char *service, int qlen)
 	}
 
 	socket_servidor = socket(direccion_encontrada->ai_family,
-	                         direccion_encontrada->ai_socktype,
+	                         direccion_encontrada->ai_socktype |
+	                             SOCK_NONBLOCK | SOCK_CLOEXEC,
 	                         direccion_encontrada->ai_protocol);
 	if (socket_servidor < 0) {
 		perror("socket");

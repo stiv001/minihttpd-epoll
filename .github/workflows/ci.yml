@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar y probar
+        run: make CFLAGS="-O2 -g -Werror" test
+      - name: Probar con AddressSanitizer y UBSan
+        run: make test-memoria
